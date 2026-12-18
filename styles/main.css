@@ -2835,3 +2835,118 @@ button {
   }
 }
 
+
+/* ==========================================================================
+   PEARL IVORY & CHAMPAGNE GOLD THEME (header, hero, standards)
+   ========================================================================== */
+:root {
+  --pearl: #fbf9f5;
+  --marble: #f3eee4;
+  --champagne: #b8925a;
+  --champagne-deep: #8f6d36;
+}
+
+.band-pearl {
+  position: relative;
+  isolation: isolate;
+  background-color: var(--pearl);
+  color: var(--text-ink);
+}
+.band-pearl-alt { background-color: var(--marble); }
+
+/* Header */
+.site-header {
+  background-color: rgba(251, 249, 245, 0.97);
+  border-bottom: 1px solid rgba(143, 109, 54, 0.18);
+}
+.site-header.is-scrolled {
+  background-color: rgba(251, 249, 245, 0.96);
+  border-bottom-color: rgba(143, 109, 54, 0.3);
+  box-shadow: 0 10px 30px -18px rgba(60, 45, 20, 0.25);
+}
+.brand-name { color: var(--text-ink); }
+.brand-domain { color: var(--champagne-deep); }
+.nav-link { color: var(--text-slate); }
+.nav-link:hover { color: var(--text-ink); }
+.nav-toggle {
+  background-color: #fff;
+  border-color: var(--border-light-strong);
+  color: var(--text-ink);
+}
+.mobile-drawer {
+  background-color: var(--pearl);
+  border-bottom: 1px solid var(--border-light);
+}
+.mobile-nav-link { color: var(--text-ink); border-bottom-color: var(--border-light); }
+.site-header .btn-outline-light,
+.mobile-drawer .btn-outline-light,
+.hero-section .btn-outline-light {
+  background-color: #fff;
+  border-color: rgba(143, 109, 54, 0.4);
+  color: var(--text-ink);
+}
+.site-header .btn-outline-light:hover,
+.mobile-drawer .btn-outline-light:hover,
+.hero-section .btn-outline-light:hover {
+  background-color: var(--marble);
+  border-color: var(--champagne-deep);
+}
+
+/* Hero */
+.hero-section { border-bottom: 1px solid rgba(143, 109, 54, 0.2); }
+.hero-section::after {
+  background:
+    radial-gradient(60% 60% at 82% 18%, rgba(184, 146, 90, 0.2) 0%, transparent 65%),
+    radial-gradient(50% 50% at 8% 90%, rgba(243, 238, 228, 0.9) 0%, transparent 70%),
+    radial-gradient(34% 34% at 4% 8%, rgba(196, 36, 52, 0.05) 0%, transparent 70%);
+}
+.hero-section .hero-title { color: var(--text-ink); }
+.hero-section .hero-title em,
+.hero-section .serif-italic { color: var(--champagne-deep); }
+.hero-section .hero-lead { color: var(--text-slate); }
+.hero-section .eyebrow { color: var(--champagne-deep); }
+.hero-metrics { border-top-color: rgba(143, 109, 54, 0.25); }
+.metric-item { border-color: rgba(143, 109, 54, 0.22); }
+.metric-value { color: var(--text-ink); }
+.metric-label { color: var(--text-muted-light); }
+.hero-media-frame {
+  background-color: #fff;
+  box-shadow: 0 34px 70px -28px rgba(80, 58, 22, 0.35), 0 0 0 1px rgba(143, 109, 54, 0.28);
+}
+.hero-media-img-wrap { background-color: var(--marble); }
+.hero-media-caption {
+  background-color: #fff;
+  border-top: 1px solid rgba(143, 109, 54, 0.2);
+}
+.caption-code { color: var(--champagne-deep); }
+.caption-text { color: var(--text-slate); }
+
+/* Standards */
+.section-standards {
+  border-top: 1px solid rgba(143, 109, 54, 0.2);
+  border-bottom: 1px solid rgba(143, 109, 54, 0.2);
+}
+.section-standards .section-title { color: var(--text-ink); }
+.section-standards .serif-italic { color: var(--champagne-deep); }
+.section-standards .section-lead { color: var(--text-slate); }
+.section-standards .eyebrow-gold { color: var(--champagne-deep); }
+.capability-card {
+  background-color: #fff;
+  border: 1px solid rgba(143, 109, 54, 0.2);
+  box-shadow: var(--shadow-card-light);
+}
+.capability-card:hover {
+  background-color: #fff;
+  border-color: var(--champagne);
+  box-shadow: var(--shadow-card-light-hover);
+}
+.capability-num, .process-heading, .process-step-num { color: var(--champagne-deep); }
+.capability-title { color: var(--text-ink); }
+.capability-desc { color: var(--text-slate); }
+.process-block { border-top-color: rgba(143, 109, 54, 0.25); }
+.process-step { border-top-color: rgba(143, 109, 54, 0.35); }
+
+/* Catalog media backdrop */
+.flagship-media { background-color: var(--marble); }
+.process-step-title { color: var(--text-ink); }
+.process-step-desc { color: var(--text-slate); }

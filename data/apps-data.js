@@ -31,7 +31,7 @@ window.DFA_DATA = {
     brandName: 'DigitalForApp',
     shortMark: 'DFA',
     domain: 'digitalforapp.com',
-    email: 'info@digitalforapp.com',
+    email: 'infoanuttara@gmail.com',
     whatsappNumber: '628561411425',
     whatsappDisplay: '0856-1411-425',
     location: 'Jakarta Timur, DKI Jakarta',
