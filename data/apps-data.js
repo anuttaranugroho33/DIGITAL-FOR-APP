@@ -63,7 +63,7 @@ window.DFA_DATA = {
       description:
         'Dirancang khusus sebagai tulang punggung operasional Koperasi Kelurahan Merah Putih. Menggabungkan kasir POS cepat, pencatatan simpanan anggota (pokok, wajib, sukarela), pembagian SHU otomatis, serta portal Cek Saldo & Poin Mandiri dengan pemisahan basis data dan subdomain per kelurahan.',
       image: 'assets/images/app-kkmp.png',
-      imageAlt: 'Perangkat kasir modern Sistem Kasir Digital KKMP dan kartu anggota nirsentuh',
+      imageAlt: 'Tampilan antarmuka resmi Sistem Kasir Digital KKMP Merah Putih dan akses Cek Saldo & Poin Mandiri',
       highlights: [
         'Kasir POS & Simpan Pinjam (Pokok, Wajib, Sukarela)',
         'Pembagian SHU Otomatis & Neraca Keuangan',
@@ -90,7 +90,7 @@ window.DFA_DATA = {
       description:
         'Mempercepat koordinasi ruang makan dan dapur restoran atau kafe tanpa slip kertas yang mudah terselip. Pelanggan memesan lewat QR meja, pesanan langsung tampil di layar koki (KDS), bahan baku terpotong sesuai resep, dan sistem tetap siaga berkat dukungan PWA offline.',
       image: 'assets/images/app-resto.png',
-      imageAlt: 'Layar Kitchen Display System (KDS) dan QR stand meja untuk restoran modern',
+      imageAlt: 'Tampilan antarmuka POS Resto & Kitchen Display lengkap dengan Manajemen Menu, Kitchen Display, dan QR Manager',
       highlights: [
         'Kitchen Display System (KDS) Layar Koki Real-Time',
         'QR Table Order Langsung dari Meja Pelanggan',
