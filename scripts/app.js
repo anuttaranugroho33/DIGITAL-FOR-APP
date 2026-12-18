@@ -44,6 +44,33 @@
     return document.getElementById(id);
   }
 
+  function detectAssetBase() {
+    var nodes = document.querySelectorAll('script[src], link[rel="stylesheet"][href]');
+    for (var i = 0; i < nodes.length; i++) {
+      var ref = nodes[i].getAttribute('src') || nodes[i].getAttribute('href') || '';
+      var marker = 'data/apps-data.js';
+      var markerCss = 'styles/main.css';
+      var idx = ref.indexOf(marker);
+      if (idx > 0) return ref.slice(0, idx);
+      var idxCss = ref.indexOf(markerCss);
+      if (idxCss > 0) return ref.slice(0, idxCss);
+    }
+    return '';
+  }
+
+  var ASSET_BASE = detectAssetBase();
+
+  function resolveAssetUrl(path) {
+    if (!path) return '';
+    if (/^(https?:)?\/\//i.test(path) || path.indexOf('data:') === 0 || path.indexOf('blob:') === 0) {
+      return path;
+    }
+    if (!ASSET_BASE || path.indexOf(ASSET_BASE) === 0 || path.charAt(0) === '/') {
+      return path;
+    }
+    return ASSET_BASE + path.replace(/^\.\//, '');
+  }
+
   function formatSeconds(ms) {
     var totalSec = Math.max(0, Math.floor(ms / 1000));
     var mins = String(Math.floor(totalSec / 60)).padStart(2, '0');
@@ -135,7 +162,7 @@
       '<article class="flagship-card reveal is-visible">' +
       '  <div class="flagship-media">' +
       '    <img src="' +
-      escapeHtml(flagship.image) +
+      escapeHtml(resolveAssetUrl(flagship.image)) +
       '" alt="' +
       escapeHtml(flagship.imageAlt || flagship.name) +
       '" loading="lazy" width="1344" height="756">' +
@@ -304,7 +331,7 @@
           '<article class="app-card">' +
           '  <div class="app-card-media">' +
           '    <img src="' +
-          escapeHtml(app.image) +
+          escapeHtml(resolveAssetUrl(app.image)) +
           '" alt="' +
           escapeHtml(app.imageAlt || app.name) +
           '" loading="lazy" width="1344" height="756">' +
@@ -376,6 +403,9 @@
     emptyState.hidden = true;
     grid.innerHTML = filtered
       .map(function (portal) {
+        var portalBtnLabel = portal.videoUrl
+          ? 'Putar Video &amp; Dashboard'
+          : 'Lihat Pratinjau &amp; Video';
         return (
           '<article class="portal-card">' +
           '  <div class="portal-card-head">' +
@@ -406,7 +436,9 @@
           '</span>' +
           '    <button type="button" class="portal-launch-link portal-launch-btn" data-preview-portal="' +
           escapeHtml(portal.id) +
-          '">Lihat Pratinjau &amp; Video</button>' +
+          '">' +
+          portalBtnLabel +
+          '</button>' +
           '  </div>' +
           '</article>'
         );
@@ -512,7 +544,7 @@
 
     state.lastFocusedEl = document.activeElement;
 
-    el('modal-img').src = app.image;
+    el('modal-img').src = resolveAssetUrl(app.image);
     el('modal-img').alt = app.imageAlt || app.name;
     el('modal-meta-code').textContent =
       app.code + ' • ' + app.category + (app.version ? ' • ' + app.version : '');
@@ -764,8 +796,16 @@
           subtitle: (portal.preview && portal.preview.subtitle) || portal.region,
           domain: portal.domain,
           accessPolicy: portal.accessPolicy || 'Akses Login Privat',
-          videoUrl: portal.videoUrl || '',
-          demoAppName: 'Sistem Kasir Digital KKMP',
+          videoUrl: resolveAssetUrl(portal.videoUrl || ''),
+          videoPoster: resolveAssetUrl(portal.videoPoster || ''),
+          videoCaption:
+            portal.videoCaption ||
+            (portal.preview && portal.preview.narration && portal.preview.narration[0]) ||
+            '',
+          demoAppName:
+            portal.id === 'portal-kelurahan-cililitan'
+              ? 'Portal Layanan Surat Warga'
+              : 'Sistem Kasir Digital KKMP',
           preview: portal.preview,
         };
       }
@@ -782,7 +822,12 @@
           subtitle: app.preview.subtitle || app.category,
           domain: app.preview.domain || app.version,
           accessPolicy: app.preview.accessPolicy || 'Mode Pratinjau Read-Only',
-          videoUrl: app.videoUrl || '',
+          videoUrl: resolveAssetUrl(app.videoUrl || ''),
+          videoPoster: resolveAssetUrl(app.videoPoster || ''),
+          videoCaption:
+            app.videoCaption ||
+            (app.preview && app.preview.narration && app.preview.narration[0]) ||
+            '',
           demoAppName: app.name,
           preview: app.preview,
         };
@@ -796,7 +841,12 @@
       subtitle: fallback.region,
       domain: fallback.domain,
       accessPolicy: fallback.accessPolicy || 'Akses Login Privat',
-      videoUrl: fallback.videoUrl || '',
+      videoUrl: resolveAssetUrl(fallback.videoUrl || ''),
+      videoPoster: resolveAssetUrl(fallback.videoPoster || ''),
+      videoCaption:
+        fallback.videoCaption ||
+        (fallback.preview && fallback.preview.narration && fallback.preview.narration[0]) ||
+        '',
       demoAppName: 'Sistem Kasir Digital KKMP',
       preview: fallback.preview,
     };
@@ -1056,20 +1106,48 @@
 
     // Native MP4 video support vs built-in animated cinema stage
     var nativeVideo = el('showcase-native-video');
+    var nativeBar = el('showcase-native-bar');
+    var nativeCaption = el('showcase-native-caption');
     var scenesStage = el('showcase-scenes-stage');
     var cinemaControls = el('showcase-cinema-controls');
 
-    if (target.videoUrl) {
+    if (target.videoUrl && nativeVideo) {
+      nativeVideo.onerror = function () {
+        if (state.showcase.currentTarget === target) {
+          target.videoUrl = '';
+        }
+        nativeVideo.onerror = null;
+        nativeVideo.hidden = true;
+        if (nativeBar) nativeBar.hidden = true;
+        if (scenesStage) scenesStage.hidden = false;
+        if (cinemaControls) cinemaControls.hidden = false;
+        if (state.showcase.isOpen && state.showcase.mode === 'video') {
+          startShowcaseTimer();
+        }
+      };
+      if (target.videoPoster) {
+        nativeVideo.setAttribute('poster', target.videoPoster);
+      } else {
+        nativeVideo.removeAttribute('poster');
+      }
       nativeVideo.src = target.videoUrl;
+      nativeVideo.load();
       nativeVideo.hidden = false;
-      scenesStage.hidden = true;
-      cinemaControls.hidden = true;
-    } else {
+      if (nativeCaption) {
+        nativeCaption.textContent = target.videoCaption || target.subtitle || target.title;
+      }
+      if (nativeBar) nativeBar.hidden = false;
+      if (scenesStage) scenesStage.hidden = true;
+      if (cinemaControls) cinemaControls.hidden = true;
+    } else if (nativeVideo) {
+      nativeVideo.onerror = null;
       nativeVideo.pause();
       nativeVideo.removeAttribute('src');
+      nativeVideo.removeAttribute('poster');
       nativeVideo.hidden = true;
-      scenesStage.hidden = false;
-      cinemaControls.hidden = false;
+      if (nativeBar) nativeBar.hidden = true;
+      if (scenesStage) scenesStage.hidden = false;
+      if (cinemaControls) cinemaControls.hidden = false;
     }
 
     var demoBtn = el('showcase-demo-btn');
@@ -1122,8 +1200,15 @@
 
     stopShowcaseTimer();
     var nativeVideo = el('showcase-native-video');
-    if (nativeVideo && !nativeVideo.paused) {
-      nativeVideo.pause();
+    if (nativeVideo) {
+      if (!nativeVideo.paused) {
+        nativeVideo.pause();
+      }
+      try {
+        nativeVideo.currentTime = 0;
+      } catch (e) {
+        // Abaikan jika metadata video belum dimuat penuh
+      }
     }
 
     state.showcase.isOpen = false;

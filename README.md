@@ -19,7 +19,8 @@ DIGITAL-FOR-APP/
 │   └── apps-data.js             # SATU-SATUNYA file data untuk menambah/mengubah aplikasi & portal
 ├── assets/
 │   ├── favicon.svg              # Ikon logo DFA
-│   └── images/                  # Aset gambar showcase produk (PNG)
+│   ├── images/                  # Aset gambar showcase produk (PNG)
+│   └── videos/                  # Rekaman video demo MP4 & poster portal
 └── deploy/
     └── nginx-digitalforapp.conf # Konfigurasi Nginx terisolasi untuk digitalforapp.com
 ```

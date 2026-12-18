@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="styles/main.css?v=2">
+  <link rel="stylesheet" href="styles/main.css?v=3">
 </head>
 <body>
   <!-- =====================================================================
@@ -108,7 +108,7 @@
               <span class="metric-label">Aplikasi &amp; Modul Terintegrasi</span>
             </div>
             <div class="metric-item">
-              <span id="metric-portals-count" class="metric-value">6</span>
+              <span id="metric-portals-count" class="metric-value">7</span>
               <span class="metric-label">Portal Tenant Kelurahan Aktif</span>
             </div>
             <div class="metric-item">
@@ -204,7 +204,7 @@
 
         <div class="portal-toolbar">
           <p class="portal-count">
-            Menampilkan <strong id="portal-visible-count">6</strong> dari <strong id="portal-total-count">6</strong> portal aktif
+            Menampilkan <strong id="portal-visible-count">7</strong> dari <strong id="portal-total-count">7</strong> portal aktif
           </p>
           <div class="search-box">
             <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -496,7 +496,12 @@
       <!-- MODE 1: SHORT VIDEO WALKTHROUGH -->
       <div id="showcase-panel-video" class="showcase-panel" role="tabpanel" aria-labelledby="tab-mode-video">
         <div id="showcase-video-stage" class="cinema-stage">
-          <video id="showcase-native-video" class="cinema-native-video" controls playsinline hidden></video>
+          <video id="showcase-native-video" class="cinema-native-video" controls playsinline preload="metadata" hidden></video>
+
+          <div id="showcase-native-bar" class="cinema-native-bar" hidden>
+            <span class="cinema-scene-badge">VIDEO DEMO</span>
+            <p id="showcase-native-caption" class="cinema-caption-text"></p>
+          </div>
 
           <div id="showcase-scenes-stage" class="cinema-scenes">
             <div class="cinema-watermark">DATA SIMULASI &bull; MODE BACA-SAJA</div>
@@ -658,7 +663,7 @@
     </div>
   </div>
 
-  <script src="data/apps-data.js?v=2" defer></script>
-  <script src="scripts/app.js?v=2" defer></script>
+  <script src="data/apps-data.js?v=3" defer></script>
+  <script src="scripts/app.js?v=3" defer></script>
 </body>
 </html>
