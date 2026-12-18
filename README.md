@@ -26,15 +26,27 @@ DIGITAL-FOR-APP/
 
 ---
 
-## Cara Menambah Aplikasi atau Portal Baru
+## Kebijakan Keamanan Pratinjau Portal
+
+Seluruh kartu portal klien maupun tombol pratinjau aplikasi di website utama ini **tidak mengarahkan pengunjung ke halaman login produksi (`login.html`) dan tidak menyediakan input username/password**.
+
+Sebagai gantinya, saat pengunjung menekan **Lihat Pratinjau & Video**, sistem membuka modal interaktif dengan dua mode:
+1. **Tur Video Singkat** — tur animasi 4 adegan berdurasi 20 detik (atau memutar rekaman MP4 asli jika `videoUrl` diisi).
+2. **Tampilan Dashboard (Read-Only)** — simulasi metrik harian, transaksi kasir, dan pantauan stok bersifat baca-saja (*read-only*).
+
+---
+
+## Cara Menambah Aplikasi, Portal, atau Video Baru
 
 Anda **tidak perlu mengubah HTML/CSS**. Cukup edit file [`data/apps-data.js`](data/apps-data.js):
 
 1. **Menambah Aplikasi Baru:**
-   Tambahkan satu objek baru di dalam array `applications: [ ... ]` pada `data/apps-data.js` (ikuti format item yang sudah ada: `id`, `code`, `name`, `category`, `status`, `tagline`, `description`, `image`, `highlights`, `targetUsers`, `launchUrl`).
+   Tambahkan satu objek baru di dalam array `applications: [ ... ]` pada `data/apps-data.js` (`id`, `code`, `name`, `category`, `status`, `tagline`, `description`, `image`, `highlights`, `targetUsers`, serta opsional `preview` / `videoUrl`).
 2. **Menambah Portal Kelurahan / Tenant Baru:**
-   Tambahkan satu objek baru di dalam array `tenantPortals: [ ... ]` pada `data/apps-data.js` (`id`, `name`, `region`, `domain`, `url`, `badge`, `status`, `note`).
-3. Simpan perubahan lalu salin ulang ke direktori web server VPS (`/var/www/digitalforapp`).
+   Tambahkan satu objek baru di dalam array `tenantPortals: [ ... ]` pada `data/apps-data.js` (`id`, `name`, `region`, `domain`, `accessPolicy`, `badge`, `status`, `note`, `videoUrl`, dan data simulasi `preview`).
+3. **Menampilkan Rekaman Video MP4 Asli (Opsional):**
+   Simpan file video (misalnya `assets/videos/demo-kkmp.mp4`), lalu isi `videoUrl: 'assets/videos/demo-kkmp.mp4'` pada portal atau aplikasi terkait. Pemutar akan otomatis memakai `<video>` untuk file tersebut.
+4. Simpan perubahan lalu salin ulang ke direktori web server VPS (`/var/www/digitalforapp`).
 
 ---
 

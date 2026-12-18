@@ -7,11 +7,28 @@
     return;
   }
 
+  var SCENE_DURATION_MS = 5000;
+  var TOTAL_SCENES = 4;
+  var TOTAL_DURATION_MS = SCENE_DURATION_MS * TOTAL_SCENES;
+
   var state = {
     activeCategory: 'Semua',
     appQuery: '',
     portalQuery: '',
     lastFocusedEl: null,
+    modalCloseTimer: null,
+    showcase: {
+      isOpen: false,
+      mode: 'video',
+      dashTab: 'overview',
+      sceneIndex: 0,
+      elapsedMs: 0,
+      playing: false,
+      timerId: null,
+      closeTimerId: null,
+      lastFocusedEl: null,
+      currentTarget: null,
+    },
   };
 
   function escapeHtml(str) {
@@ -25,6 +42,13 @@
 
   function el(id) {
     return document.getElementById(id);
+  }
+
+  function formatSeconds(ms) {
+    var totalSec = Math.max(0, Math.floor(ms / 1000));
+    var mins = String(Math.floor(totalSec / 60)).padStart(2, '0');
+    var secs = String(totalSec % 60).padStart(2, '0');
+    return mins + ':' + secs;
   }
 
   function initHeaderAndDrawer() {
@@ -94,14 +118,18 @@
     var launchButtonHtml = flagship.launchUrl
       ? '<a href="' +
         escapeHtml(flagship.launchUrl) +
-        '" class="btn btn-crimson"' +
-        (flagship.isInternalAnchor ? '' : ' target="_blank" rel="noopener noreferrer"') +
-        '>' +
+        '" class="btn btn-crimson">' +
         escapeHtml(flagship.launchLabel || 'Buka Aplikasi') +
         '</a>'
-      : '<button type="button" class="btn btn-crimson" data-demo-app="' +
-        escapeHtml(flagship.name) +
-        '">Ajukan Demo</button>';
+      : '';
+
+    var previewBtnHtml = flagship.previewPortalId
+      ? '<button type="button" class="btn btn-ink" data-preview-portal="' +
+        escapeHtml(flagship.previewPortalId) +
+        '">' +
+        escapeHtml(flagship.previewLabel || 'Tonton Video & Dashboard') +
+        '</button>'
+      : '';
 
     container.innerHTML =
       '<article class="flagship-card reveal is-visible">' +
@@ -132,6 +160,7 @@
       '</ul>' +
       '    <div class="card-actions">' +
       launchButtonHtml +
+      previewBtnHtml +
       '      <button type="button" class="btn btn-outline-dark" data-detail-id="' +
       escapeHtml(flagship.id) +
       '">Detail &amp; Spesifikasi</button>' +
@@ -161,6 +190,41 @@
         );
       })
       .join('');
+  }
+
+  function buildPreviewButton(app, cls, labelText) {
+    var sceneAttr =
+      typeof app.previewDefaultScene === 'number'
+        ? ' data-preview-scene="' + String(app.previewDefaultScene) + '"'
+        : '';
+
+    if (app.previewPortalId) {
+      return (
+        '<button type="button" class="' +
+        cls +
+        '" data-preview-portal="' +
+        escapeHtml(app.previewPortalId) +
+        '"' +
+        sceneAttr +
+        '>' +
+        escapeHtml(labelText) +
+        '</button>'
+      );
+    }
+    if (app.previewAppId) {
+      return (
+        '<button type="button" class="' +
+        cls +
+        '" data-preview-app="' +
+        escapeHtml(app.previewAppId) +
+        '"' +
+        sceneAttr +
+        '>' +
+        escapeHtml(labelText) +
+        '</button>'
+      );
+    }
+    return '';
   }
 
   function renderAppsGrid() {
@@ -204,19 +268,37 @@
           })
           .join('');
 
-        var actionBtnHtml = app.launchUrl
-          ? '<a href="' +
-            escapeHtml(app.launchUrl) +
-            '" class="btn btn-ink btn-sm"' +
-            (app.isInternalAnchor ? '' : ' target="_blank" rel="noopener noreferrer"') +
-            '>' +
-            escapeHtml(app.launchLabel || 'Buka Aplikasi') +
-            '</a>'
-          : '<button type="button" class="btn btn-crimson btn-sm" data-demo-app="' +
-            escapeHtml(app.name) +
-            '">' +
-            escapeHtml(app.launchLabel || 'Ajukan Demo') +
-            '</button>';
+        var actionButtons = [];
+        if (app.launchUrl) {
+          actionButtons.push(
+            '<a href="' +
+              escapeHtml(app.launchUrl) +
+              '" class="btn btn-ink btn-sm">' +
+              escapeHtml(app.launchLabel || 'Buka Aplikasi') +
+              '</a>'
+          );
+        }
+
+        if (app.previewPortalId || app.previewAppId) {
+          var isPrimaryPreview = !app.launchUrl && app.id === 'portal-anggota';
+          var previewBtnClass = isPrimaryPreview
+            ? 'btn btn-crimson btn-sm'
+            : 'btn btn-ink btn-sm';
+          var previewLabel = isPrimaryPreview
+            ? app.launchLabel || 'Lihat Pratinjau & Video'
+            : app.previewLabel || 'Tonton Video & Dashboard';
+          actionButtons.push(buildPreviewButton(app, previewBtnClass, previewLabel));
+        }
+
+        if (!app.launchUrl && app.id !== 'portal-anggota') {
+          actionButtons.push(
+            '<button type="button" class="btn btn-crimson btn-sm" data-demo-app="' +
+              escapeHtml(app.name) +
+              '">' +
+              escapeHtml(app.launchLabel || 'Ajukan Demo') +
+              '</button>'
+          );
+        }
 
         return (
           '<article class="app-card">' +
@@ -249,7 +331,7 @@
           '      <button type="button" class="btn btn-outline-dark btn-sm" data-detail-id="' +
           escapeHtml(app.id) +
           '">Detail Aplikasi</button>' +
-          actionBtnHtml +
+          actionButtons.join('') +
           '    </div>' +
           '  </div>' +
           '</article>'
@@ -307,9 +389,14 @@
           '  <h3 class="portal-title">' +
           escapeHtml(portal.name) +
           '</h3>' +
-          '  <p class="portal-domain">' +
+          '  <div class="portal-domain-row">' +
+          '    <p class="portal-domain">' +
           escapeHtml(portal.domain) +
           '</p>' +
+          '    <span class="portal-lock-note">' +
+          escapeHtml(portal.accessPolicy || 'Akses Login Privat') +
+          '</span>' +
+          '  </div>' +
           '  <p class="portal-note">' +
           escapeHtml(portal.note) +
           '</p>' +
@@ -317,9 +404,9 @@
           '    <span class="portal-badge">' +
           escapeHtml(portal.badge) +
           '</span>' +
-          '    <a href="' +
-          escapeHtml(portal.url) +
-          '" class="portal-launch-link" target="_blank" rel="noopener noreferrer">Buka Portal <span aria-hidden="true">&#8599;</span></a>' +
+          '    <button type="button" class="portal-launch-link portal-launch-btn" data-preview-portal="' +
+          escapeHtml(portal.id) +
+          '">Lihat Pratinjau &amp; Video</button>' +
           '  </div>' +
           '</article>'
         );
@@ -418,16 +505,25 @@
     var modal = el('app-modal');
     if (!app || !modal) return;
 
+    if (state.modalCloseTimer) {
+      window.clearTimeout(state.modalCloseTimer);
+      state.modalCloseTimer = null;
+    }
+
     state.lastFocusedEl = document.activeElement;
 
     el('modal-img').src = app.image;
     el('modal-img').alt = app.imageAlt || app.name;
-    el('modal-meta-code').textContent = app.code + ' • ' + app.category + (app.version ? ' • ' + app.version : '');
-    el('modal-status').innerHTML = '<span class="status-dot" aria-hidden="true"></span>' + escapeHtml(app.status);
+    el('modal-meta-code').textContent =
+      app.code + ' • ' + app.category + (app.version ? ' • ' + app.version : '');
+    el('modal-status').innerHTML =
+      '<span class="status-dot" aria-hidden="true"></span>' + escapeHtml(app.status);
     el('modal-title').textContent = app.name;
     el('modal-tagline').textContent = app.tagline;
     el('modal-desc').textContent = app.description || app.tagline;
-    el('modal-target').innerHTML = '<strong>Target Pengguna:</strong> ' + escapeHtml(app.targetUsers || 'Organisasi & Usaha');
+    el('modal-target').innerHTML =
+      '<strong>Target Pengguna:</strong> ' +
+      escapeHtml(app.targetUsers || 'Organisasi & Usaha');
 
     el('modal-highlights').innerHTML = (app.highlights || [])
       .map(function (h) {
@@ -438,20 +534,36 @@
     var demoBtn = el('modal-demo-btn');
     demoBtn.setAttribute('data-demo-app', app.name);
 
-    var launchBtn = el('modal-launch-btn');
-    if (app.launchUrl) {
-      launchBtn.hidden = false;
-      launchBtn.href = app.launchUrl;
-      launchBtn.textContent = app.launchLabel || 'Buka Aplikasi';
-      if (app.isInternalAnchor) {
-        launchBtn.removeAttribute('target');
-        launchBtn.removeAttribute('rel');
+    var previewBtn = el('modal-preview-btn');
+    if (previewBtn) {
+      previewBtn.removeAttribute('data-preview-portal');
+      previewBtn.removeAttribute('data-preview-app');
+      previewBtn.removeAttribute('data-preview-scene');
+      if (app.previewPortalId || app.previewAppId) {
+        previewBtn.hidden = false;
+        previewBtn.textContent = app.previewLabel || 'Tonton Video & Dashboard';
+        if (app.previewPortalId) {
+          previewBtn.setAttribute('data-preview-portal', app.previewPortalId);
+        } else if (app.previewAppId) {
+          previewBtn.setAttribute('data-preview-app', app.previewAppId);
+        }
+        if (typeof app.previewDefaultScene === 'number') {
+          previewBtn.setAttribute('data-preview-scene', String(app.previewDefaultScene));
+        }
       } else {
-        launchBtn.setAttribute('target', '_blank');
-        launchBtn.setAttribute('rel', 'noopener noreferrer');
+        previewBtn.hidden = true;
       }
-    } else {
-      launchBtn.hidden = true;
+    }
+
+    var launchBtn = el('modal-launch-btn');
+    if (launchBtn) {
+      if (app.launchUrl && app.isInternalAnchor) {
+        launchBtn.hidden = false;
+        launchBtn.href = app.launchUrl;
+        launchBtn.textContent = app.launchLabel || 'Lihat Bagian';
+      } else {
+        launchBtn.hidden = true;
+      }
     }
 
     modal.hidden = false;
@@ -464,18 +576,571 @@
     if (closeBtn) closeBtn.focus();
   }
 
-  function closeModal() {
+  function closeModal(skipFocusRestore) {
     var modal = el('app-modal');
     if (!modal || modal.hidden) return;
 
     modal.classList.remove('is-open');
-    document.body.style.overflow = '';
-    window.setTimeout(function () {
+    if (!state.showcase.isOpen) {
+      document.body.style.overflow = '';
+    }
+    state.modalCloseTimer = window.setTimeout(function () {
       modal.hidden = true;
-      if (state.lastFocusedEl && typeof state.lastFocusedEl.focus === 'function') {
+      state.modalCloseTimer = null;
+      if (
+        !skipFocusRestore &&
+        state.lastFocusedEl &&
+        typeof state.lastFocusedEl.focus === 'function'
+      ) {
         state.lastFocusedEl.focus();
       }
-    }, 200);
+    }, 180);
+  }
+
+  /* ========================================================================
+     SHOWCASE MODAL CONTROLLER (READ-ONLY DASHBOARD + SHORT VIDEO TOUR)
+     ======================================================================== */
+  function stopShowcaseTimer() {
+    if (state.showcase.timerId) {
+      window.clearInterval(state.showcase.timerId);
+      state.showcase.timerId = null;
+    }
+    state.showcase.playing = false;
+    updatePlayButtonLabel();
+  }
+
+  function updatePlayButtonLabel() {
+    var playBtn = el('showcase-play-btn');
+    if (!playBtn) return;
+    playBtn.textContent = state.showcase.playing ? 'Jeda Video' : 'Putar Video';
+  }
+
+  function renderShowcaseProgress() {
+    var sc = state.showcase;
+    var fill = el('showcase-progress-fill');
+    var timeEl = el('showcase-time-label');
+    if (fill) {
+      var pct = Math.min(100, Math.max(0, (sc.elapsedMs / TOTAL_DURATION_MS) * 100));
+      fill.style.width = pct.toFixed(1) + '%';
+    }
+    if (timeEl) {
+      timeEl.textContent =
+        formatSeconds(sc.elapsedMs) + ' / ' + formatSeconds(TOTAL_DURATION_MS);
+    }
+  }
+
+  function setShowcaseScene(index, resetElapsed) {
+    var safeIndex = ((index % TOTAL_SCENES) + TOTAL_SCENES) % TOTAL_SCENES;
+    state.showcase.sceneIndex = safeIndex;
+    if (resetElapsed) {
+      state.showcase.elapsedMs = safeIndex * SCENE_DURATION_MS;
+    }
+
+    for (var i = 0; i < TOTAL_SCENES; i++) {
+      var sceneNode = el('video-scene-' + i);
+      if (sceneNode) {
+        var active = i === safeIndex;
+        sceneNode.classList.toggle('is-active', active);
+        sceneNode.setAttribute('aria-hidden', String(!active));
+      }
+    }
+
+    var chapters = document.querySelectorAll('#showcase-cinema-controls .chapter-btn');
+    chapters.forEach(function (btn) {
+      var btnIdx = Number(btn.getAttribute('data-video-scene'));
+      btn.classList.toggle('is-active', btnIdx === safeIndex);
+    });
+
+    var badge = el('showcase-scene-badge');
+    if (badge) {
+      badge.textContent = 'ADEGAN 0' + (safeIndex + 1) + ' / 0' + TOTAL_SCENES;
+    }
+
+    var caption = el('showcase-caption');
+    var target = state.showcase.currentTarget;
+    if (caption && target && target.preview && Array.isArray(target.preview.narration)) {
+      caption.textContent =
+        target.preview.narration[safeIndex] || target.preview.narration[0] || '';
+    }
+
+    renderShowcaseProgress();
+  }
+
+  function startShowcaseTimer() {
+    var sc = state.showcase;
+    var target = sc.currentTarget;
+    if (!sc.isOpen || sc.mode !== 'video' || (target && target.videoUrl)) {
+      return;
+    }
+    if (sc.timerId) {
+      window.clearInterval(sc.timerId);
+    }
+    sc.playing = true;
+    updatePlayButtonLabel();
+
+    sc.timerId = window.setInterval(function () {
+      if (!state.showcase.isOpen || state.showcase.mode !== 'video') {
+        stopShowcaseTimer();
+        return;
+      }
+      state.showcase.elapsedMs += 100;
+      if (state.showcase.elapsedMs >= TOTAL_DURATION_MS) {
+        state.showcase.elapsedMs = 0;
+      }
+      var nextScene = Math.min(
+        TOTAL_SCENES - 1,
+        Math.floor(state.showcase.elapsedMs / SCENE_DURATION_MS)
+      );
+      if (nextScene !== state.showcase.sceneIndex) {
+        setShowcaseScene(nextScene, false);
+      } else {
+        renderShowcaseProgress();
+      }
+    }, 100);
+  }
+
+  function setShowcaseMode(mode) {
+    var nextMode = mode === 'dashboard' ? 'dashboard' : 'video';
+    state.showcase.mode = nextMode;
+
+    var videoTab = el('tab-mode-video');
+    var dashTab = el('tab-mode-dashboard');
+    var videoPanel = el('showcase-panel-video');
+    var dashPanel = el('showcase-panel-dashboard');
+
+    if (videoTab) {
+      videoTab.classList.toggle('is-active', nextMode === 'video');
+      videoTab.setAttribute('aria-selected', String(nextMode === 'video'));
+    }
+    if (dashTab) {
+      dashTab.classList.toggle('is-active', nextMode === 'dashboard');
+      dashTab.setAttribute('aria-selected', String(nextMode === 'dashboard'));
+    }
+    if (videoPanel) videoPanel.hidden = nextMode !== 'video';
+    if (dashPanel) dashPanel.hidden = nextMode !== 'dashboard';
+
+    if (nextMode === 'dashboard') {
+      stopShowcaseTimer();
+      var nativeVideo = el('showcase-native-video');
+      if (nativeVideo && !nativeVideo.paused) {
+        nativeVideo.pause();
+      }
+    } else if (state.showcase.isOpen) {
+      var target = state.showcase.currentTarget;
+      if (target && !target.videoUrl) {
+        startShowcaseTimer();
+      }
+    }
+  }
+
+  function setDashboardSubTab(tabName) {
+    var valid = tabName === 'tx' || tabName === 'stock' ? tabName : 'overview';
+    state.showcase.dashTab = valid;
+
+    var tabButtons = document.querySelectorAll('#showcase-panel-dashboard .dash-subtab-btn');
+    tabButtons.forEach(function (btn) {
+      var isSelected = btn.getAttribute('data-dash-tab') === valid;
+      btn.classList.toggle('is-active', isSelected);
+      btn.setAttribute('aria-selected', String(isSelected));
+    });
+
+    var overview = el('dash-view-overview');
+    var tx = el('dash-view-tx');
+    var stock = el('dash-view-stock');
+    if (overview) overview.hidden = valid !== 'overview';
+    if (tx) tx.hidden = valid !== 'tx';
+    if (stock) stock.hidden = valid !== 'stock';
+  }
+
+  function resolveShowcaseTarget(portalId, appId) {
+    if (portalId) {
+      var portal = (data.tenantPortals || []).find(function (p) {
+        return p.id === portalId;
+      });
+      if (portal) {
+        return {
+          kind: 'portal',
+          title: portal.name,
+          subtitle: (portal.preview && portal.preview.subtitle) || portal.region,
+          domain: portal.domain,
+          accessPolicy: portal.accessPolicy || 'Akses Login Privat',
+          videoUrl: portal.videoUrl || '',
+          demoAppName: 'Sistem Kasir Digital KKMP',
+          preview: portal.preview,
+        };
+      }
+    }
+
+    if (appId) {
+      var app = (data.applications || []).find(function (a) {
+        return a.id === appId;
+      });
+      if (app && app.preview) {
+        return {
+          kind: 'app',
+          title: app.name,
+          subtitle: app.preview.subtitle || app.category,
+          domain: app.preview.domain || app.version,
+          accessPolicy: app.preview.accessPolicy || 'Mode Pratinjau Read-Only',
+          videoUrl: app.videoUrl || '',
+          demoAppName: app.name,
+          preview: app.preview,
+        };
+      }
+    }
+
+    var fallback = (data.tenantPortals || [])[0];
+    return {
+      kind: 'portal',
+      title: fallback.name,
+      subtitle: fallback.region,
+      domain: fallback.domain,
+      accessPolicy: fallback.accessPolicy || 'Akses Login Privat',
+      videoUrl: fallback.videoUrl || '',
+      demoAppName: 'Sistem Kasir Digital KKMP',
+      preview: fallback.preview,
+    };
+  }
+
+  function hydrateShowcaseContent(target) {
+    var p = target.preview || {};
+
+    el('showcase-title').textContent = target.title;
+    el('showcase-subtitle').textContent = target.subtitle;
+    el('showcase-domain-tag').textContent = target.domain;
+    el('scene-0-domain').textContent = target.domain;
+
+    // Scene 0: KPIs + Bars
+    el('scene-0-kpis').innerHTML = (p.metrics || [])
+      .map(function (m) {
+        return (
+          '<div class="scene-kpi-box">' +
+          '  <span class="scene-kpi-label">' +
+          escapeHtml(m.label) +
+          '</span>' +
+          '  <span class="scene-kpi-val">' +
+          escapeHtml(m.value) +
+          '</span>' +
+          '</div>'
+        );
+      })
+      .join('');
+
+    el('scene-0-bars').innerHTML = (p.chartBars || [])
+      .map(function (b) {
+        return (
+          '<div class="scene-bar-item">' +
+          '  <div class="scene-bar-track">' +
+          '    <div class="scene-bar-fill" style="height:' +
+          Number(b.pct || 50) +
+          '%"></div>' +
+          '  </div>' +
+          '  <span class="scene-bar-day">' +
+          escapeHtml(b.day) +
+          '</span>' +
+          '</div>'
+        );
+      })
+      .join('');
+
+    // Scene 1: Kasir POS + Receipt
+    var txs = p.transactions || [];
+    el('scene-1-rows').innerHTML = txs
+      .map(function (tx) {
+        return (
+          '<div class="scene-tx-row">' +
+          '  <div class="scene-tx-main">' +
+          '    <span class="scene-tx-name">' +
+          escapeHtml(tx.summary) +
+          '</span>' +
+          '    <span class="scene-tx-sub">' +
+          escapeHtml(tx.code + ' • ' + tx.time + ' • ' + tx.method) +
+          '</span>' +
+          '  </div>' +
+          '  <span class="scene-tx-total">' +
+          escapeHtml(tx.total) +
+          '</span>' +
+          '</div>'
+        );
+      })
+      .join('');
+
+    var latestTx = txs[0] || {
+      code: 'SIM-001',
+      time: '09:00 WIB',
+      summary: 'Transaksi Simulasi',
+      method: 'QRIS',
+      total: 'Rp 150.000',
+    };
+    el('scene-1-receipt').innerHTML =
+      '<div><strong>Kode:</strong> ' +
+      escapeHtml(latestTx.code) +
+      '</div>' +
+      '<div><strong>Waktu:</strong> ' +
+      escapeHtml(latestTx.time) +
+      '</div>' +
+      '<div><strong>Item:</strong> ' +
+      escapeHtml(latestTx.summary) +
+      '</div>' +
+      '<div><strong>Metode:</strong> ' +
+      escapeHtml(latestTx.method) +
+      '</div>' +
+      '<div class="receipt-total-line"><span>TOTAL</span><span>' +
+      escapeHtml(latestTx.total) +
+      '</span></div>';
+
+    // Scene 2: Member Sample Card
+    var mem = p.memberSample || {
+      code: 'ANG-SIM-001',
+      name: 'Anggota Simulasi',
+      savings: 'Rp 2.000.000',
+      points: '1.000 Poin',
+      lastTx: 'Transaksi Simulasi • +40 Poin',
+    };
+    var memberHtml =
+      '<div class="phone-member-name">' +
+      escapeHtml(mem.name) +
+      '</div>' +
+      '<div class="phone-member-code">ID: ' +
+      escapeHtml(mem.code) +
+      '</div>' +
+      '<div class="phone-metrics-pair">' +
+      '  <div class="phone-stat">' +
+      '    <span class="phone-stat-label">Saldo Simpanan</span>' +
+      '    <span class="phone-stat-val">' +
+      escapeHtml(mem.savings) +
+      '</span>' +
+      '  </div>' +
+      '  <div class="phone-stat">' +
+      '    <span class="phone-stat-label">Poin Aktif</span>' +
+      '    <span class="phone-stat-val">' +
+      escapeHtml(mem.points) +
+      '</span>' +
+      '  </div>' +
+      '</div>' +
+      '<div class="phone-last-tx">' +
+      escapeHtml(mem.lastTx) +
+      '</div>';
+    el('scene-2-member').innerHTML = memberHtml;
+
+    // Scene 3: Inventory
+    var inv = p.inventory || [];
+    el('scene-3-inventory').innerHTML = inv
+      .map(function (item) {
+        var warn = String(item.status || '').toLowerCase().indexOf('restok') !== -1;
+        return (
+          '<div class="scene-inv-card">' +
+          '  <div class="scene-inv-top">' +
+          '    <span>' +
+          escapeHtml(item.item) +
+          '</span>' +
+          '    <span class="scene-inv-stock">' +
+          escapeHtml(item.stock) +
+          '</span>' +
+          '  </div>' +
+          '  <div class="scene-inv-track">' +
+          '    <div class="scene-inv-fill' +
+          (warn ? ' is-warn' : '') +
+          '" style="width:' +
+          Number(item.pct || 70) +
+          '%"></div>' +
+          '  </div>' +
+          '  <span class="scene-inv-status">Status: ' +
+          escapeHtml(item.status) +
+          '</span>' +
+          '</div>'
+        );
+      })
+      .join('');
+
+    // Mode 2: Dashboard Data
+    el('dash-title').textContent = 'Dashboard ' + target.title;
+    el('dash-meta').textContent =
+      target.domain + ' • ' + target.accessPolicy + ' • Mode Read-Only';
+
+    el('dash-kpi-grid').innerHTML = (p.metrics || [])
+      .map(function (m) {
+        return (
+          '<div class="dash-kpi-card">' +
+          '  <span class="dash-kpi-label">' +
+          escapeHtml(m.label) +
+          '</span>' +
+          '  <span class="dash-kpi-value">' +
+          escapeHtml(m.value) +
+          '</span>' +
+          '  <span class="dash-kpi-delta">' +
+          escapeHtml(m.delta || '') +
+          '</span>' +
+          '</div>'
+        );
+      })
+      .join('');
+
+    el('dash-bar-chart').innerHTML = (p.chartBars || [])
+      .map(function (b) {
+        return (
+          '<div class="dash-bar-col">' +
+          '  <span class="dash-bar-val">' +
+          escapeHtml(b.valueLabel || '') +
+          '</span>' +
+          '  <div class="dash-bar-track">' +
+          '    <div class="dash-bar-rect" style="height:' +
+          Number(b.pct || 50) +
+          '%"></div>' +
+          '  </div>' +
+          '  <span class="dash-bar-day">' +
+          escapeHtml(b.day) +
+          '</span>' +
+          '</div>'
+        );
+      })
+      .join('');
+
+    el('dash-tx-tbody').innerHTML = txs
+      .map(function (tx) {
+        return (
+          '<tr>' +
+          '  <td><code>' +
+          escapeHtml(tx.code) +
+          '</code></td>' +
+          '  <td>' +
+          escapeHtml(tx.time) +
+          '</td>' +
+          '  <td>' +
+          escapeHtml(tx.summary) +
+          '</td>' +
+          '  <td>' +
+          escapeHtml(tx.method) +
+          '</td>' +
+          '  <td><strong>' +
+          escapeHtml(tx.total) +
+          '</strong></td>' +
+          '  <td><span class="status-label"><span class="status-dot" aria-hidden="true"></span>Lunas</span></td>' +
+          '</tr>'
+        );
+      })
+      .join('');
+
+    el('dash-stock-list').innerHTML = inv
+      .map(function (item) {
+        var warn = String(item.status || '').toLowerCase().indexOf('restok') !== -1;
+        return (
+          '<div class="dash-stock-item">' +
+          '  <div class="dash-stock-head">' +
+          '    <span>' +
+          escapeHtml(item.item) +
+          '</span>' +
+          '    <span class="dash-stock-qty">' +
+          escapeHtml(item.stock) +
+          '</span>' +
+          '  </div>' +
+          '  <div class="dash-stock-bar">' +
+          '    <div class="dash-stock-fill' +
+          (warn ? ' is-warn' : '') +
+          '" style="width:' +
+          Number(item.pct || 70) +
+          '%"></div>' +
+          '  </div>' +
+          '  <span class="dash-stock-status">Status Inventaris: ' +
+          escapeHtml(item.status) +
+          '</span>' +
+          '</div>'
+        );
+      })
+      .join('');
+
+    el('dash-member-card').innerHTML =
+      '<h5>Contoh Kartu Anggota (Read-Only)</h5>' +
+      '<p class="portal-note" style="margin-bottom:0.85rem;">Tampilan ringkas status keanggotaan tanpa menampilkan kredensial pribadi.</p>' +
+      memberHtml;
+
+    // Native MP4 video support vs built-in animated cinema stage
+    var nativeVideo = el('showcase-native-video');
+    var scenesStage = el('showcase-scenes-stage');
+    var cinemaControls = el('showcase-cinema-controls');
+
+    if (target.videoUrl) {
+      nativeVideo.src = target.videoUrl;
+      nativeVideo.hidden = false;
+      scenesStage.hidden = true;
+      cinemaControls.hidden = true;
+    } else {
+      nativeVideo.pause();
+      nativeVideo.removeAttribute('src');
+      nativeVideo.hidden = true;
+      scenesStage.hidden = false;
+      cinemaControls.hidden = false;
+    }
+
+    var demoBtn = el('showcase-demo-btn');
+    if (demoBtn) {
+      demoBtn.setAttribute('data-showcase-demo-target', target.demoAppName);
+    }
+  }
+
+  function openShowcase(opts) {
+    var modal = el('portal-showcase-modal');
+    if (!modal) return;
+
+    if (state.showcase.closeTimerId) {
+      window.clearTimeout(state.showcase.closeTimerId);
+      state.showcase.closeTimerId = null;
+    }
+
+    // Ensure detail modal is closed first if opened from inside it
+    closeModal(true);
+
+    var target = resolveShowcaseTarget(opts.portalId, opts.appId);
+    state.showcase.lastFocusedEl = document.activeElement;
+    state.showcase.currentTarget = target;
+    state.showcase.isOpen = true;
+
+    hydrateShowcaseContent(target);
+    setDashboardSubTab('overview');
+    setShowcaseMode(opts.mode || 'video');
+
+    var startScene = typeof opts.sceneIndex === 'number' ? opts.sceneIndex : 0;
+    setShowcaseScene(startScene, true);
+
+    modal.hidden = false;
+    window.requestAnimationFrame(function () {
+      modal.classList.add('is-open');
+    });
+    document.body.style.overflow = 'hidden';
+
+    if ((opts.mode || 'video') === 'video' && !target.videoUrl) {
+      startShowcaseTimer();
+    }
+
+    var closeBtn = el('showcase-close-btn');
+    if (closeBtn) closeBtn.focus();
+  }
+
+  function closeShowcase(skipFocusRestore) {
+    var modal = el('portal-showcase-modal');
+    if (!modal || modal.hidden) return;
+
+    stopShowcaseTimer();
+    var nativeVideo = el('showcase-native-video');
+    if (nativeVideo && !nativeVideo.paused) {
+      nativeVideo.pause();
+    }
+
+    state.showcase.isOpen = false;
+    modal.classList.remove('is-open');
+    document.body.style.overflow = '';
+
+    state.showcase.closeTimerId = window.setTimeout(function () {
+      modal.hidden = true;
+      state.showcase.closeTimerId = null;
+      if (
+        !skipFocusRestore &&
+        state.showcase.lastFocusedEl &&
+        typeof state.showcase.lastFocusedEl.focus === 'function'
+      ) {
+        state.showcase.lastFocusedEl.focus();
+      }
+    }, 180);
   }
 
   function setFieldError(inputId, errorId, message) {
@@ -497,10 +1162,10 @@
     if (!form) return;
 
     var fields = [
-      { id: 'input-nama', err: 'error-nama', label: 'Nama lengkap wajib diisi.' },
-      { id: 'input-instansi', err: 'error-instansi', label: 'Nama koperasi atau instansi wajib diisi.' },
-      { id: 'input-whatsapp', err: 'error-whatsapp', label: 'Nomor WhatsApp aktif wajib diisi.' },
-      { id: 'input-aplikasi', err: 'error-aplikasi', label: 'Silakan pilih aplikasi yang diinginkan.' },
+      { id: 'input-nama', err: 'error-nama' },
+      { id: 'input-instansi', err: 'error-instansi' },
+      { id: 'input-whatsapp', err: 'error-whatsapp' },
+      { id: 'input-aplikasi', err: 'error-aplikasi' },
     ];
 
     fields.forEach(function (f) {
@@ -518,7 +1183,9 @@
     var copyBtn = el('btn-copy-wa');
     if (copyBtn) {
       copyBtn.addEventListener('click', function () {
-        var previewText = el('form-result-preview') ? el('form-result-preview').textContent : '';
+        var previewText = el('form-result-preview')
+          ? el('form-result-preview').textContent
+          : '';
         if (!previewText) return;
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(previewText).then(function () {
@@ -662,35 +1329,126 @@
       var demoBtn = e.target.closest('[data-demo-app]');
       if (demoBtn) {
         var appName = demoBtn.getAttribute('data-demo-app');
-        closeModal();
+        closeModal(true);
         preselectDemoApp(appName);
+        return;
+      }
+
+      var previewPortalBtn = e.target.closest('[data-preview-portal]');
+      if (previewPortalBtn) {
+        var sceneNum = previewPortalBtn.getAttribute('data-preview-scene');
+        openShowcase({
+          portalId: previewPortalBtn.getAttribute('data-preview-portal'),
+          sceneIndex: sceneNum !== null ? Number(sceneNum) : 0,
+        });
+        return;
+      }
+
+      var previewAppBtn = e.target.closest('[data-preview-app]');
+      if (previewAppBtn) {
+        var appSceneNum = previewAppBtn.getAttribute('data-preview-scene');
+        openShowcase({
+          appId: previewAppBtn.getAttribute('data-preview-app'),
+          sceneIndex: appSceneNum !== null ? Number(appSceneNum) : 0,
+        });
+        return;
+      }
+
+      var modeBtn = e.target.closest('[data-showcase-mode]');
+      if (modeBtn) {
+        setShowcaseMode(modeBtn.getAttribute('data-showcase-mode'));
+        return;
+      }
+
+      var chapterBtn = e.target.closest('[data-video-scene]');
+      if (chapterBtn) {
+        var targetScene = Number(chapterBtn.getAttribute('data-video-scene'));
+        setShowcaseScene(targetScene, true);
+        if (state.showcase.mode === 'video' && !state.showcase.playing) {
+          startShowcaseTimer();
+        }
+        return;
+      }
+
+      var dashTabBtn = e.target.closest('[data-dash-tab]');
+      if (dashTabBtn) {
+        setDashboardSubTab(dashTabBtn.getAttribute('data-dash-tab'));
       }
     });
 
+    // App detail modal listeners
     var modal = el('app-modal');
     var modalCloseBtn = el('modal-close-btn');
     var modalLaunchBtn = el('modal-launch-btn');
 
     if (modalCloseBtn) {
-      modalCloseBtn.addEventListener('click', closeModal);
+      modalCloseBtn.addEventListener('click', function () {
+        closeModal(false);
+      });
     }
     if (modal) {
       modal.addEventListener('click', function (e) {
-        if (e.target === modal) closeModal();
+        if (e.target === modal) closeModal(false);
       });
     }
     if (modalLaunchBtn) {
       modalLaunchBtn.addEventListener('click', function () {
         var hrefVal = modalLaunchBtn.getAttribute('href') || '';
         if (hrefVal.charAt(0) === '#') {
-          closeModal();
+          closeModal(true);
         }
+      });
+    }
+
+    // Showcase modal listeners
+    var showcaseModal = el('portal-showcase-modal');
+    var showcaseCloseBtn = el('showcase-close-btn');
+    var playBtn = el('showcase-play-btn');
+    var restartBtn = el('showcase-restart-btn');
+    var showcaseDemoBtn = el('showcase-demo-btn');
+
+    if (showcaseCloseBtn) {
+      showcaseCloseBtn.addEventListener('click', function () {
+        closeShowcase(false);
+      });
+    }
+    if (showcaseModal) {
+      showcaseModal.addEventListener('click', function (e) {
+        if (e.target === showcaseModal) closeShowcase(false);
+      });
+    }
+    if (playBtn) {
+      playBtn.addEventListener('click', function () {
+        if (state.showcase.playing) {
+          stopShowcaseTimer();
+        } else {
+          startShowcaseTimer();
+        }
+      });
+    }
+    if (restartBtn) {
+      restartBtn.addEventListener('click', function () {
+        setShowcaseScene(0, true);
+        startShowcaseTimer();
+      });
+    }
+    if (showcaseDemoBtn) {
+      showcaseDemoBtn.addEventListener('click', function () {
+        var targetName =
+          showcaseDemoBtn.getAttribute('data-showcase-demo-target') ||
+          'Sistem Kasir Digital KKMP';
+        closeShowcase(true);
+        preselectDemoApp(targetName);
       });
     }
 
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') {
-        closeModal();
+        if (state.showcase.isOpen) {
+          closeShowcase(false);
+        } else {
+          closeModal(false);
+        }
       }
     });
   }

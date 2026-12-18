@@ -198,7 +198,7 @@
             </h2>
           </div>
           <p class="section-lead">
-            Akses langsung ke subdomain produksi masing-masing koperasi kelurahan dan mitra. Setiap portal berjalan pada ruang data serta sertifikat keamanan terpisah.
+            Jelajahi pratinjau dashboard operasional (mode baca-saja) atau putar tur video singkat untuk masing-masing portal koperasi dan mitra tanpa mengakses halaman login maupun input kredensial.
           </p>
         </div>
 
@@ -391,11 +391,11 @@
         </div>
 
         <div>
-          <h4 class="footer-col-title">Portal Terhubung</h4>
+          <h4 class="footer-col-title">Pratinjau Portal</h4>
           <ul class="footer-links">
-            <li><a href="https://cililitan.digitalforapp.com/login.html?tenant=cililitan" target="_blank" rel="noopener noreferrer">KKMP Cililitan Kramat Jati</a></li>
-            <li><a href="https://durensawit.digitalforapp.com" target="_blank" rel="noopener noreferrer">KKMP Duren Sawit</a></li>
-            <li><a href="https://pondokkelapa.digitalforapp.com" target="_blank" rel="noopener noreferrer">KKMP Pondok Kelapa</a></li>
+            <li><button type="button" class="footer-link-btn" data-preview-portal="cililitan">KKMP Cililitan Kramat Jati</button></li>
+            <li><button type="button" class="footer-link-btn" data-preview-portal="durensawit">KKMP Duren Sawit</button></li>
+            <li><button type="button" class="footer-link-btn" data-preview-portal="pondokkelapa">KKMP Pondok Kelapa</button></li>
             <li><a href="https://wa.me/628561411425" target="_blank" rel="noopener noreferrer">Bantuan Admin (0856-1411-425)</a></li>
           </ul>
         </div>
@@ -442,10 +442,217 @@
           <button type="button" id="modal-demo-btn" class="btn btn-crimson">
             Minta Demo Aplikasi Ini
           </button>
-          <a id="modal-launch-btn" href="#portal" class="btn btn-outline-dark">
+          <button type="button" id="modal-preview-btn" class="btn btn-outline-dark" hidden>
+            Tonton Video &amp; Dashboard
+          </button>
+          <a id="modal-launch-btn" href="#portal" class="btn btn-outline-dark" hidden>
             Buka Portal
           </a>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       PORTAL & APP READ-ONLY DASHBOARD + SHORT VIDEO SHOWCASE MODAL
+       ===================================================================== -->
+  <div id="portal-showcase-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="showcase-title" hidden>
+    <div class="modal-dialog showcase-dialog">
+      <div class="showcase-header">
+        <div class="showcase-heading-group">
+          <div class="showcase-badge-row">
+            <span class="showcase-security-pill">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+              </svg>
+              Pratinjau Read-Only &bull; Tanpa Login
+            </span>
+            <span id="showcase-domain-tag" class="showcase-domain-tag"></span>
+          </div>
+          <h3 id="showcase-title" class="showcase-title">Pratinjau Sistem</h3>
+          <p id="showcase-subtitle" class="showcase-subtitle"></p>
+        </div>
+
+        <div class="showcase-header-right">
+          <div class="showcase-mode-tabs" role="tablist" aria-label="Mode Pratinjau Portal">
+            <button type="button" role="tab" id="tab-mode-video" class="showcase-mode-btn is-active" aria-selected="true" data-showcase-mode="video">
+              Tur Video Singkat
+            </button>
+            <button type="button" role="tab" id="tab-mode-dashboard" class="showcase-mode-btn" aria-selected="false" data-showcase-mode="dashboard">
+              Tampilan Dashboard
+            </button>
+          </div>
+          <button type="button" id="showcase-close-btn" class="showcase-close-btn" aria-label="Tutup pratinjau portal">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- MODE 1: SHORT VIDEO WALKTHROUGH -->
+      <div id="showcase-panel-video" class="showcase-panel" role="tabpanel" aria-labelledby="tab-mode-video">
+        <div id="showcase-video-stage" class="cinema-stage">
+          <video id="showcase-native-video" class="cinema-native-video" controls playsinline hidden></video>
+
+          <div id="showcase-scenes-stage" class="cinema-scenes">
+            <div class="cinema-watermark">DATA SIMULASI &bull; MODE BACA-SAJA</div>
+
+            <!-- Scene 0: Executive Dashboard -->
+            <div id="video-scene-0" class="cinema-scene is-active" aria-hidden="false">
+              <div class="scene-mockup">
+                <div class="scene-topbar">
+                  <span class="scene-brand-chip">01 // DASHBOARD OPERASIONAL</span>
+                  <span id="scene-0-domain" class="scene-domain-chip"></span>
+                </div>
+                <div id="scene-0-kpis" class="scene-kpi-row"></div>
+                <div class="scene-chart-card">
+                  <div class="scene-chart-title">Tren Aktivitas 7 Hari Terakhir (Simulasi)</div>
+                  <div id="scene-0-bars" class="scene-bars"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Scene 1: Kasir POS Flow -->
+            <div id="video-scene-1" class="cinema-scene" aria-hidden="true">
+              <div class="scene-mockup scene-pos-layout">
+                <div class="scene-pos-items">
+                  <div class="scene-topbar">
+                    <span class="scene-brand-chip">02 // MEJA KASIR &amp; STRUK DIGITAL</span>
+                    <span class="scene-status-ok">Kasir Siap</span>
+                  </div>
+                  <div id="scene-1-rows" class="scene-tx-list"></div>
+                </div>
+                <div class="scene-pos-receipt">
+                  <span class="receipt-head">STRUK SIMULASI TERVERIFIKASI</span>
+                  <div id="scene-1-receipt" class="receipt-body"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Scene 2: Member Portal Balance & Points -->
+            <div id="video-scene-2" class="cinema-scene" aria-hidden="true">
+              <div class="scene-mockup scene-member-wrap">
+                <div class="scene-member-phone">
+                  <div class="phone-notch">PORTAL ANGGOTA MANDIRI</div>
+                  <div id="scene-2-member" class="phone-card-content"></div>
+                </div>
+                <div class="scene-member-notes">
+                  <span class="scene-brand-chip">03 // TRANSPARANSI ANGGOTA</span>
+                  <h4>Cek Saldo &amp; Poin Langsung dari Ponsel</h4>
+                  <p>Anggota memantau akumulasi simpanan dan poin belanja secara real-time tanpa perlu menanyakan ke petugas kasir atau memasukkan kredensial sensitif di halaman publik.</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Scene 3: Inventory & Shift Closing Report -->
+            <div id="video-scene-3" class="cinema-scene" aria-hidden="true">
+              <div class="scene-mockup">
+                <div class="scene-topbar">
+                  <span class="scene-brand-chip">04 // PANTAUAN STOK &amp; TUTUP SHIFT</span>
+                  <span class="scene-status-ok">Audit Otomatis</span>
+                </div>
+                <div id="scene-3-inventory" class="scene-inv-grid"></div>
+              </div>
+            </div>
+
+            <!-- Bottom Narration Caption -->
+            <div class="cinema-caption-bar">
+              <span id="showcase-scene-badge" class="cinema-scene-badge">ADEGAN 01 / 04</span>
+              <p id="showcase-caption" class="cinema-caption-text"></p>
+            </div>
+          </div>
+        </div>
+
+        <div id="showcase-cinema-controls" class="cinema-controls">
+          <div class="cinema-controls-top">
+            <div class="cinema-btn-group">
+              <button type="button" id="showcase-play-btn" class="cinema-ctrl-btn">Jeda Video</button>
+              <button type="button" id="showcase-restart-btn" class="cinema-ctrl-btn cinema-ctrl-secondary">Ulangi</button>
+            </div>
+            <div class="cinema-progress-wrap" aria-label="Progres tur video singkat">
+              <div class="cinema-progress-track">
+                <div id="showcase-progress-fill" class="cinema-progress-fill"></div>
+              </div>
+            </div>
+            <span id="showcase-time-label" class="cinema-time-label">00:00 / 00:20</span>
+          </div>
+
+          <div class="cinema-chapters" role="group" aria-label="Bab Tur Video">
+            <button type="button" class="chapter-btn is-active" data-video-scene="0">01 Dashboard</button>
+            <button type="button" class="chapter-btn" data-video-scene="1">02 Kasir POS</button>
+            <button type="button" class="chapter-btn" data-video-scene="2">03 Saldo Anggota</button>
+            <button type="button" class="chapter-btn" data-video-scene="3">04 Laporan &amp; Stok</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODE 2: READ-ONLY INTERACTIVE DASHBOARD -->
+      <div id="showcase-panel-dashboard" class="showcase-panel dash-shell" role="tabpanel" aria-labelledby="tab-mode-dashboard" hidden>
+        <div class="dash-topbar">
+          <div>
+            <h4 id="dash-title" class="dash-title">Ringkasan Operasional</h4>
+            <p id="dash-meta" class="dash-meta"></p>
+          </div>
+          <div class="dash-subtabs" role="tablist" aria-label="Tab Dashboard Read-Only">
+            <button type="button" role="tab" id="dash-tab-overview" class="dash-subtab-btn is-active" aria-selected="true" data-dash-tab="overview">
+              Ringkasan Hari Ini
+            </button>
+            <button type="button" role="tab" id="dash-tab-tx" class="dash-subtab-btn" aria-selected="false" data-dash-tab="tx">
+              Simulasi Kasir
+            </button>
+            <button type="button" role="tab" id="dash-tab-stock" class="dash-subtab-btn" aria-selected="false" data-dash-tab="stock">
+              Pantauan Stok
+            </button>
+          </div>
+        </div>
+
+        <div id="dash-view-overview" class="dash-view">
+          <div id="dash-kpi-grid" class="dash-kpi-grid"></div>
+          <div class="dash-chart-panel">
+            <div class="dash-panel-head">
+              <h5>Performa Harian (7 Hari Simulasi)</h5>
+              <span class="dash-panel-tag">Mode Baca-Saja</span>
+            </div>
+            <div id="dash-bar-chart" class="dash-bar-chart"></div>
+          </div>
+        </div>
+
+        <div id="dash-view-tx" class="dash-view" hidden>
+          <div class="dash-table-wrap">
+            <table class="dash-table">
+              <thead>
+                <tr>
+                  <th>Kode Struk</th>
+                  <th>Waktu</th>
+                  <th>Ringkasan Transaksi</th>
+                  <th>Metode</th>
+                  <th>Total</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="dash-tx-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="dash-view-stock" class="dash-view" hidden>
+          <div class="dash-stock-layout">
+            <div id="dash-stock-list" class="dash-stock-list"></div>
+            <div id="dash-member-card" class="dash-member-panel"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="showcase-footer">
+        <p class="showcase-disclaimer">
+          Mode Pratinjau Aman: Seluruh data bersifat simulasi baca-saja (read-only) tanpa formulir atau akses login akun produksi.
+        </p>
+        <button type="button" id="showcase-demo-btn" class="btn btn-crimson btn-sm">
+          Ajukan Demo Resmi
+        </button>
       </div>
     </div>
   </div>
