@@ -14,9 +14,10 @@ DIGITAL-FOR-APP/
 ├── styles/
 │   └── main.css                 # Sistem desain "Hybrid Eksekutif" (Obsidian + Ivory + Gold + Crimson)
 ├── scripts/
-│   └── app.js                   # Logika katalog, filter kategori, pencarian portal, modal & form WA
+│   └── app.js                   # Logika katalog, filter kategori, pencarian portal, artikel, modal & form WA
 ├── data/
-│   └── apps-data.js             # SATU-SATUNYA file data untuk menambah/mengubah aplikasi & portal
+│   ├── apps-data.js             # Pusat data untuk menambah/mengubah aplikasi & portal
+│   └── articles-data.js         # Pusat data untuk menambah/mengubah Wawasan & Artikel editorial
 ├── assets/
 │   ├── favicon.svg              # Ikon logo DFA
 │   ├── images/                  # Aset gambar showcase produk (PNG)
@@ -37,17 +38,19 @@ Sebagai gantinya, saat pengunjung menekan **Lihat Pratinjau & Video**, sistem me
 
 ---
 
-## Cara Menambah Aplikasi, Portal, atau Video Baru
+## Cara Menambah Aplikasi, Portal, Artikel, atau Video Baru
 
-Anda **tidak perlu mengubah HTML/CSS**. Cukup edit file [`data/apps-data.js`](data/apps-data.js):
+Anda **tidak perlu mengubah HTML/CSS**. Cukup edit file di dalam folder `data/`:
 
-1. **Menambah Aplikasi Baru:**
-   Tambahkan satu objek baru di dalam array `applications: [ ... ]` pada `data/apps-data.js` (`id`, `code`, `name`, `category`, `status`, `tagline`, `description`, `image`, `highlights`, `targetUsers`, serta opsional `preview` / `videoUrl`).
-2. **Menambah Portal Kelurahan / Tenant Baru:**
-   Tambahkan satu objek baru di dalam array `tenantPortals: [ ... ]` pada `data/apps-data.js` (`id`, `name`, `region`, `domain`, `accessPolicy`, `badge`, `status`, `note`, `videoUrl`, dan data simulasi `preview`).
-3. **Menampilkan Rekaman Video MP4 Asli (Opsional):**
+1. **Menambah Aplikasi Baru (`data/apps-data.js`):**
+   Tambahkan satu objek baru di dalam array `applications: [ ... ]` (`id`, `code`, `name`, `category`, `status`, `tagline`, `description`, `image`, `highlights`, `targetUsers`, serta opsional `preview` / `videoUrl`).
+2. **Menambah Portal Kelurahan / Tenant Baru (`data/apps-data.js`):**
+   Tambahkan satu objek baru di dalam array `tenantPortals: [ ... ]` (`id`, `name`, `region`, `domain`, `accessPolicy`, `badge`, `status`, `note`, `videoUrl`, dan data simulasi `preview`).
+3. **Menambah Artikel Baru (`data/articles-data.js`):**
+   Salin salah satu objek di dalam array `articles: [ ... ]`, tempel di urutan paling atas, ubah `slug` (unik untuk tautan langsung `#artikel/<slug>`), `title`, `category`, `date`, `dateDisplay`, `readTime`, `author`, `excerpt`, `image`, `lead`, `sections`, `callout`, `takeaways`, serta `relatedAppId`. Set `featured: true` hanya pada satu artikel pilihan utama.
+4. **Menampilkan Rekaman Video MP4 Asli (Opsional):**
    Simpan file video (misalnya `assets/videos/demo-kkmp.mp4`), lalu isi `videoUrl: 'assets/videos/demo-kkmp.mp4'` pada portal atau aplikasi terkait. Pemutar akan otomatis memakai `<video>` untuk file tersebut.
-4. Simpan perubahan lalu salin ulang ke direktori web server VPS (`/var/www/digitalforapp`).
+5. Simpan perubahan lalu salin ulang ke direktori web server VPS (`/home/digitalforapp/htdocs/digitalforapp.com/dfa-site/` atau `/var/www/digitalforapp`).
 
 ---
 
